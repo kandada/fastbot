@@ -173,12 +173,43 @@ fastbot/
 │   └── shell.py          # Shell command tool (LLM-callable)
 ├── isaac/
 │   └── bridge.py         # Isaac Sim bridge (Mock + Real)
+├── goai_policy/          # GOAI 2026 dual-arm evaluation policy (FastMind dual-loop)
+│   ├── model.py          #   XPolicyLab adapter (update_obs/get_action/prepare_case/reset)
+│   ├── fastmind_app.py   #   FastMind dual-loop app (planner + supervisor + dual_arm_vla)
+│   ├── planner.py        #   LLM slow loop: DeepSeek planner + supervisor
+│   ├── bimanual_vla.py   #   VLA fast loop: InternVLA-A1.5 bimanual inference
+│   ├── deploy.yml        #   Runtime config (joint, eval_batch=true)
+│   ├── install.sh        #   Env setup (Python 3.11 + torch + fastmind + InternVLA-A1.5)
+│   ├── eval.sh / deploy.sh / setup_eval_*.sh
+│   ├── download_checkpoints.sh
+│   ├── README.md           #   Module overview (architecture / quick start / model swap)
+│   └── GOAI_README.md      #   GOAI 2026 evaluation guide
 └── tests/
     ├── test_graph.py     # Graph structure + routing (5 cases)
     ├── test_agents.py    # LLM brain agent (4 cases)
     ├── test_vlas.py      # VLA navigation + balance (5 cases)
     └── test_signals.py   # Sensor signals (3 cases)
 ```
+
+## GOAI 2026 Dual-Arm Evaluation (goai_policy)
+
+`fastbot/goai_policy/` is a self-contained module that connects FastBot to the
+**GOAI 2026 dual-arm manipulation challenge** (RoboDojo Generalization dimension,
+24 task configs). It demonstrates FastBot/FastMind's dual-loop architecture for
+bimanual control, with **bidirectional cooperation** between the two loops:
+
+- **LLM Slow Loop** (real DeepSeek LLM): `planner_agent` parses a task instruction
+  into a structured plan (goal / sub_goals / mode) on the shared blackboard;
+  `supervisor_agent` consumes fast-loop feedback and decides `continue` / `retry` /
+  `progress` / `done`. When the VLA gets stuck it rephrases the goal for a retry.
+- **VLA Fast Loop** (real InternVLA-A1.5): reads blackboard goal/mode + live
+  observations, outputs 14-D bimanual joint actions, and writes back execution
+  status (`action_mag` / `stuck`) after every inference for the slow loop to monitor.
+- **Eval interface**: XPolicyLab `ModelTemplate` (WebSocket, msgpack), batch inference supported.
+
+Quick start and module docs:
+- [`goai_policy/README.md`](goai_policy/README.md) — module overview & how to swap models / robots
+- [`goai_policy/GOAI_README.md`](goai_policy/GOAI_README.md) — GOAI 2026 evaluation guide
 
 ## Model Swap (Framework-Centric Advantage)
 

@@ -173,12 +173,40 @@ fastbot/
 │   └── shell.py          # Shell 工具 (LLM 可调用)
 ├── isaac/
 │   └── bridge.py         # Isaac Sim 桥接 (Mock + Real)
+├── goai_policy/          # GOAI 2026 双臂评测策略 (FastMind 双环)
+│   ├── model.py          #   XPolicyLab 适配器 (update_obs/get_action/prepare_case/reset)
+│   ├── fastmind_app.py   #   FastMind 双环应用 (planner + supervisor + dual_arm_vla)
+│   ├── planner.py        #   LLM 慢环: DeepSeek 规划 + 监督
+│   ├── bimanual_vla.py   #   VLA 快环: InternVLA-A1.5 双臂推理
+│   ├── deploy.yml        #   运行时配置 (joint, eval_batch=true)
+│   ├── install.sh        #   环境安装 (Python 3.11 + torch + fastmind + InternVLA-A1.5)
+│   ├── eval.sh / deploy.sh / setup_eval_*.sh
+│   ├── download_checkpoints.sh
+│   ├── README.md         #   模块说明 (架构 / 上手 / 换模型 / 适配机器人)
+│   └── GOAI_README.md    #   GOAI 2026 评测指南
 └── tests/
     ├── test_graph.py     # Graph 结构 + 路由 (5 用例)
     ├── test_agents.py    # LLM brain (4 用例)
     ├── test_vlas.py      # VLA (5 用例)
     └── test_signals.py   # 信号源 (3 用例)
 ```
+
+## GOAI 2026 双臂评测 (goai_policy)
+
+`fastbot/goai_policy/` 是 FastBot 接入 **GOAI 2026 双臂赛题**（RoboDojo Generalization
+维度，24 个配置）的独立评测策略模块，以 **FastMind 双环架构**为评测主体，实现了
+快慢双环的**双向协同**：
+
+- **LLM 慢环**（DeepSeek 真实 LLM）：`planner_agent` 把任务指令解析为结构化规划
+  （goal / sub_goals / mode）写入黑板；`supervisor_agent` 消费快环反馈，卡住时
+  重新表述目标（retry）、持续推进子目标（progress）。
+- **VLA 快环**（InternVLA-A1.5 真实 VLA）：读黑板 goal/mode + 实时观测 → 14 维双臂动作，
+  每次推理后回写状态（action_mag / stuck）供慢环监督。
+- **评测接口**：XPolicyLab `ModelTemplate`（WebSocket + msgpack），支持 batch 推理。
+
+模块文档：
+- [`goai_policy/README.md`](goai_policy/README.md) — 模块总览 / 快速上手 / 换模型与适配机器人
+- [`goai_policy/GOAI_README.md`](goai_policy/GOAI_README.md) — GOAI 2026 评测指南
 
 ## 模型可替换性 (Framework-Centric 核心优势)
 

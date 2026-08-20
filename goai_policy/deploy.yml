@@ -1,0 +1,43 @@
+# FastBot_GOAI: FastBot × FastMind 双环双臂策略 runtime config
+policy_name: FastBot_GOAI
+protocol: ws
+host: localhost
+bench_name: null
+task_name: null
+env_cfg: null
+env_cfg_type: null
+seed: null
+eval_batch: true
+
+# InternVLA-A1.5 快环 checkpoint（也可用 INTERNVLA_CKPT_PATH 环境变量覆盖）
+ckpt_path: null
+result_dir: "./results/FastBot-GOAI/"
+obs_transform_pipeline: null
+
+# 动作 / 模型配置
+action_type: joint
+stats_key: aloha
+resize_size: 224
+infer_horizon: 20
+action_horizon_size: 50
+action_mode: delta
+device: cuda
+dtype: float32
+
+# A1.5 后端配置
+inference_backend: standard
+tokenize_state: true
+max_state_dim: 32
+max_action_dim: 32
+
+# FastMind 双环应用配置
+fastmind:
+  vla_frequency: 10.0
+
+# 预热（评测开始时跑一次双环链路）
+warmup: true
+
+port: 6002
+
+ws_ping_interval_s: null
+ws_ping_timeout_s: null
