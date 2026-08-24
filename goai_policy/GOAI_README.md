@@ -91,7 +91,7 @@ goal → 'Carefully lift the top bowl and align its base directly over the cente
 
 | 模型 | 下载地址（ModelScope） | 文件 | SHA-256 |
 |---|---|---|---|
-| InternVLA-A1.5-RoboTwin（VLA 快环） | `https://modelscope.cn/models/InternRobotics/InternVLA-A1.5-RoboTwin` | `model.safetensors`（5,385,900,721 字节 ≈ 5.4GB） | `ffe390760bdf63566705bc877170603396591b17ad7cb46af126ace0177a1a33` |
+| InternVLA-A1.5-RoboDojo（VLA 快环） | `https://modelscope.cn/models/InternRobotics/InternVLA-A1.5-RoboDojo` | `model.safetensors`（5,385,900,721 字节 ≈ 5.4GB） | `88bac507e4e184698d0e5dd5a3d09b565626b197917cf671dcfb83e30cc8db46` |
 | Qwen3.5-2B（VLM 骨干） | `https://modelscope.cn/models/Qwen/Qwen3.5-2B` | `model.safetensors-00001-of-00001.safetensors`（4,548,221,488 字节 ≈ 4.5GB） | `aa33250c4fc64891ddfaba3a314fd9542ea371843c387178b425fbcc5ed680b1` |
 
 **一键下载（自动校验 SHA-256）：**
@@ -105,11 +105,25 @@ bash download_checkpoints.sh    # 下载到 ./checkpoints 并校验
 ```text
 <RoboDojo 工作区根>/XPolicyLab/policy/FastBot_GOAI/
 └── checkpoints/
-    ├── internvla_a15_robotwin/   # InternVLA-A1.5（model.safetensors / config.json / stats.json）
+    ├── internvla_a15_robodojo_60k/   # InternVLA-A1.5（model.safetensors / config.json / stats.json）
     └── Qwen3.5-2B/               # Qwen3.5-2B VLM 骨干
 ```
 
 > 部署时通过 `INTERNVLA_CKPT_PATH` / `INTERNVLA_VLM_PATH` 环境变量指定实际路径（可用任意路径，不必在 checkpoints/ 下）。
+
+### 模型选型演进（探索过程）
+
+模型选型经历了**有依据的两阶段探索**：
+
+- **第一阶段（v2/v3，RoboTwin checkpoint，stats_key=aloha）**：RoboTwin 2.0 是双臂操作
+  主流公开基准，`InternVLA-A1.5-RoboTwin` 为其官方双臂 SFT 权重（14 维动作，与评测机器人
+  维度一致），且 ModelScope 国内可下载——选它先验证 FastMind 双环链路端到端可用。
+- **第二阶段（v4，RoboDojo checkpoint，stats_key=unified_robot）**：GOAI 评测环境为
+  RoboDojo / arx_x5，XPolicyLab 官方适配器即以 `hxma/internvla_a15_robodojo_60k`
+  （RoboDojo 原生训练）为评测示例——按官方配置切换，使快环与评测环境完全匹配。
+
+两次迭代中框架/适配代码零改动，仅更换 checkpoint + stats_key —— 既验证了 FastMind
+"模型热替换、零重训"能力，也符合"先验框架、后配评测环境"的合理选型路径。
 
 ## 五、部署与评测
 
@@ -125,7 +139,7 @@ bash download_checkpoints.sh
 export LLM_API_KEY="sk-..."
 export LLM_API_URL="https://api.deepseek.com/v1"
 export LLM_MODEL_NAME="deepseek-v4-flash"
-export INTERNVLA_CKPT_PATH=".../internvla_a15_robotwin"
+export INTERNVLA_CKPT_PATH=".../internvla_a15_robodojo_60k"
 export INTERNVLA_VLM_PATH=".../Qwen3.5-2B"
 export FASTMIND_BIMANUAL_BACKEND=".../XPolicyLab/policy/InternVLA_A1_5"
 

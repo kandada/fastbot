@@ -77,7 +77,7 @@ def _load_backend(model_cfg: Optional[dict] = None) -> Any:
         cfg = dict(model_cfg or {})
         cfg.setdefault("policy_name", "InternVLA_A1_5")
         cfg.setdefault("action_type", "joint")
-        cfg.setdefault("stats_key", "aloha")
+        cfg.setdefault("stats_key", "unified_robot")
         cfg.setdefault("device", "cuda")
         cfg.setdefault("dtype", "float32")
         cfg.setdefault("inference_backend", "standard")

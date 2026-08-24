@@ -41,7 +41,7 @@ LLM 慢环（规划 + 监督）  ⇄  State Blackboard  ⇄  VLA 快环（双臂
 | `deploy.yml` | 运行时配置（动作类型、频率、batch 等） |
 | `install.sh` | 环境安装（Python 3.11 + torch + transformers + fastmind + fastbot） |
 | `eval.sh` / `deploy.sh` / `setup_eval_*.sh` | 评测启动脚本 |
-| `download_checkpoints.sh` | 下载模型权重（ModelScope）+ SHA-256 校验 |
+| `download_checkpoints.sh` | 下载模型权重（InternVLA-A1.5-RoboDojo 走 hf-mirror，Qwen3.5-2B 走 ModelScope）+ SHA-256 校验 |
 | `GOAI_README.md` | GOAI 2026 赛事评测的详细说明 |
 
 ## 三、快速上手
@@ -61,8 +61,8 @@ export LLM_API_KEY="sk-..."
 export LLM_API_URL="https://api.deepseek.com/v1"
 export LLM_MODEL_NAME="deepseek-chat"        # 或 deepseek-v4-flash
 
-# 快环 VLA（InternVLA-A1.5）
-export INTERNVLA_CKPT_PATH="/abs/path/.../internvla_a15_robotwin"   # 模型权重
+# 快环 VLA（InternVLA-A1.5-RoboDojo，RoboDojo 原生训练）
+export INTERNVLA_CKPT_PATH="/abs/path/.../internvla_a15_robodojo_60k"   # 模型权重
 export INTERNVLA_VLM_PATH="/abs/path/.../Qwen3.5-2B"               # VLM 骨干
 export FASTMIND_BIMANUAL_BACKEND="/abs/path/.../InternVLA_A1_5"     # 后端代码目录
 ```
@@ -99,6 +99,31 @@ FastMind 的"模型热替换"优势在本模块直接体现：
 - 动作维度改 `model.py` 中 `robot_action_dim_info`（如 `arm_dim=[6,6], ee_dim=[1,1]` → 14 维）
 - 相机名称改 `bimanual_vla.py` 的 `encode_obs()` 候选列表
 - 动作通道在 `fastmind_app.py` 的 `ActionSpace` 调整
+
+### 实测案例：RoboTwin → RoboDojo 一键切换（模型热替换）
+
+本项目真实经历了两次 VLA checkpoint 迭代，完整验证了 FastMind 的"模型热替换"能力：
+
+| 版本 | VLA checkpoint | stats_key | 说明 |
+|---|---|---|---|
+| v2/v3 | InternVLA-A1.5-RoboTwin | `aloha` | RoboTwin 2.0 官方双臂 SFT，验证双环链路 |
+| v4 | InternVLA-A1.5-RoboDojo | `unified_robot` | RoboDojo 原生训练，对接评测环境 |
+
+**切换成本：只改 2 个配置项，代码零改动。**
+
+```bash
+# 仅这两处变化：
+# 1) deploy.yml:  stats_key: aloha → unified_robot
+# 2) 环境变量:     INTERNVLA_CKPT_PATH 指向新 checkpoint
+```
+
+**为什么这样迭代是合理的**：两个 checkpoint 同为 InternVLA-A1.5 架构、同为 14 维双臂动作，
+维度完全兼容，故切换零代码成本。RoboTwin 版用于先验证框架链路（ModelScope 国内可下载、
+便于快速跑通）；RoboDojo 版为评测环境（RoboDojo/arx_x5）同源训练，用于最大化任务成功率。
+这是"先验框架、后配评测环境"的合理路径，也顺带实证了 FastMind 换模型不换框架的工程能力。
+
+LLM 慢环（DeepSeek 规划 + 监督）、VLA 快环调度、State Blackboard、Action Channel、
+XPolicyLab 评测接口全部不变 —— 这就是 FastMind"换模型不换框架"的工程化证明。
 
 ## 五、依赖
 

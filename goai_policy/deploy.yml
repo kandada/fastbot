@@ -16,7 +16,7 @@ obs_transform_pipeline: null
 
 # 动作 / 模型配置
 action_type: joint
-stats_key: aloha
+stats_key: unified_robot
 resize_size: 224
 infer_horizon: 20
 action_horizon_size: 50
